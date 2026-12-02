@@ -54,7 +54,7 @@ export function OrderEditor({ initial, onSave, saveLabel, busy, fromDefaults, wi
             <span className="label">תוכניות וקבצים</span>
             <label className="btn-ghost cursor-pointer">
               <Paperclip className="h-4 w-4" aria-hidden />צירוף קבצים
-              <input type="file" multiple className="sr-only" onChange={(e) => { setFiles((f) => [...f, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
+              <input type="file" multiple className="sr-only" onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ""; setFiles((f) => [...f, ...picked]); }} />
             </label>
             {files.length > 0 && (
               <ul className="mt-3 grid gap-1.5">
