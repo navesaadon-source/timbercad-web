@@ -82,7 +82,9 @@ export interface CatalogItem {
 /** admin-only billing data */
 export interface BillingRate {
   user_id: string;
-  min_price: number | null; min_sheets: number | null; per_sheet: number | null;
+  min_price: number | null; min_sheets: number | null;
+  /** sheets per price step above min_sheets (null = every sheet); per_sheet is the price of one step */
+  step_sheets?: number | null; per_sheet: number | null;
   hourly_rate: number | null; retainer_price: number | null; retainer_hours: number | null;
   notes: string;
 }

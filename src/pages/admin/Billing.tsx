@@ -284,7 +284,7 @@ function HoursTab({ month, clients, orders, hours, rateOf, reload }: {
 /* ───────────── rates ───────────── */
 
 const RATE_FIELDS: [keyof BillingRate, string][] = [
-  ["min_price", "מחיר מינימום ₪"], ["min_sheets", "עד כמה לוחות"], ["per_sheet", "₪ לכל לוח נוסף"],
+  ["min_price", "מחיר קבוע ₪"], ["min_sheets", "עד כמה לוחות"], ["step_sheets", "לוחות במדרגה"], ["per_sheet", "₪ לכל מדרגה"],
   ["hourly_rate", "₪ לשעה"], ["retainer_price", "ריטיינר ₪ לחודש"], ["retainer_hours", "שעות בריטיינר"],
 ];
 
@@ -292,13 +292,13 @@ function RatesTab({ clients, rateOf, reload }: { clients: Profile[]; rateOf: Map
   const [saved, setSaved] = useState("");
   const real = clients.filter((c) => c.role !== "admin").sort((a, b) => nameOf(a).localeCompare(nameOf(b), "he"));
   const save = async (c: Profile, k: keyof BillingRate, v: number | null) => {
-    const cur: BillingRate = rateOf.get(c.id) ?? { user_id: c.id, min_price: null, min_sheets: null, per_sheet: null, hourly_rate: null, retainer_price: null, retainer_hours: null, notes: "" };
+    const cur: BillingRate = rateOf.get(c.id) ?? { user_id: c.id, min_price: null, min_sheets: null, step_sheets: null, per_sheet: null, hourly_rate: null, retainer_price: null, retainer_hours: null, notes: "" };
     if (cur[k] === v) return;
     await api.saveRate({ ...cur, [k]: v }); setSaved(`נשמר: ${nameOf(c)}`); reload();
   };
   return (
     <div className="grid gap-3">
-      <p className="text-steel">מחיר הזמנה = מחיר המינימום, עד מספר הלוחות שבעמודה השנייה. כל לוח מעבר לזה מוסיף את הסכום בעמודה השלישית. שעות נספרות קודם מתוך הריטיינר החודשי, וכל שעה מעבר לו לפי התעריף לשעה. כל המחירים לפני מע״מ. כל שדה נשמר כשיוצאים ממנו.</p>
+      <p className="text-steel">מחיר הזמנה = המחיר הקבוע, עד מספר הלוחות שבעמודה השנייה. מעבר לזה, כל מדרגה של לוחות (גם חלקית) מוסיפה את הסכום לכל מדרגה. למשל 850 עד 10 לוחות ו־100 לכל 5: הזמנה של 11 עד 15 לוחות היא 950, של 16 עד 20 היא 1,050. אם "לוחות במדרגה" ריק, כל לוח הוא מדרגה. שעות נספרות קודם מתוך הריטיינר החודשי, וכל שעה מעבר לו לפי התעריף לשעה. כל המחירים לפני מע״מ. כל שדה נשמר כשיוצאים ממנו.</p>
       {saved && <p role="status" className="text-sm text-ok">{saved}</p>}
       <div className="panel overflow-x-auto">
         <table className="w-full min-w-[980px] text-right text-sm">
@@ -306,7 +306,7 @@ function RatesTab({ clients, rateOf, reload }: { clients: Profile[]; rateOf: Map
             <th className="p-3">לקוח</th>{RATE_FIELDS.map(([, l]) => <th key={l} className="p-3">{l}</th>)}<th className="p-3">לדוגמה</th></tr></thead>
           <tbody>{real.map((c) => {
             const r = rateOf.get(c.id);
-            const ex = [10, 20].map((n) => orderPrice(n, r).amount);
+            const ex = [10, 15, 20].map((n) => orderPrice(n, r).amount);
             return (
               <tr key={c.id} className="border-b border-line last:border-0">
                 <td className="p-3 font-semibold">{nameOf(c)}</td>
@@ -314,7 +314,7 @@ function RatesTab({ clients, rateOf, reload }: { clients: Profile[]; rateOf: Map
                   <td key={k} className="p-2"><input className="field w-24 py-1.5" inputMode="decimal" aria-label={`${l} – ${nameOf(c)}`} defaultValue={(r?.[k] as number | null) ?? ""}
                     onBlur={(e) => save(c, k, num(e.target.value))} /></td>
                 ))}
-                <td className="p-3 text-xs text-steel">{ex[0] == null ? "—" : `10 לוחות ${ils(ex[0])} · 20 לוחות ${ils(ex[1])}`}</td>
+                <td className="p-3 text-xs text-steel">{ex[0] == null ? "—" : `10 לוחות ${ils(ex[0])} · 15 ${ils(ex[1])} · 20 ${ils(ex[2])}`}</td>
               </tr>);
           })}</tbody>
         </table>

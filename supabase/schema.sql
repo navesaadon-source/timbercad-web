@@ -526,3 +526,8 @@ begin
   end if;
   return new;
 end $$;
+
+-- ───────────────────────── phase 8: stepped pricing ─────────────────────────
+-- fixed price up to min_sheets, then per_sheet for every block of step_sheets sheets (a partial block counts);
+-- null step_sheets = every sheet is a block
+alter table public.billing_rates add column if not exists step_sheets integer;
