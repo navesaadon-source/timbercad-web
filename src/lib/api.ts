@@ -22,6 +22,14 @@ export interface Api {
   onAuthChange(cb: () => void): () => void;
   signInGoogle(): Promise<void>;
   signInEmail(email: string): Promise<void>;
+  /** machine operators: e-mail + password (no Google, no e-mail link) */
+  signInPassword(email: string, password: string): Promise<void>;
+  /** a machine operator's first sign-in: sets the password for the e-mail the admin assigned, then signs in */
+  operatorFirstPassword(email: string, password: string): Promise<void>;
+  /** admin: the operator account for this e-mail, if it already exists */
+  operatorAccount(email: string): Promise<{ id: string; created_at: string } | null>;
+  /** admin: delete the operator's account so he sets a new password next time */
+  resetOperator(email: string): Promise<void>;
   signOut(): Promise<void>;
   me(): Promise<Profile | null>;
   updateProfile(id: string, patch: Partial<Profile>): Promise<void>;
@@ -71,6 +79,19 @@ function supabaseApi(sb: SupabaseClient): Api {
       const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
       if (error) throw error;
     },
+    async signInPassword(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error) throw new Error(/invalid/i.test(error.message) ? "המייל או הסיסמה לא נכונים" : error.message);
+    },
+    async operatorFirstPassword(email, password) {
+      await adminFn(sb, { action: "operator_first_password", email, password });
+      await this.signInPassword(email, password);
+    },
+    async operatorAccount(email) {
+      if (!email?.trim()) return null;
+      return ok(await sb.from("profiles").select("id, created_at").eq("role", "operator").ilike("email", email.trim()).limit(1).maybeSingle()) as { id: string; created_at: string } | null;
+    },
+    async resetOperator(email) { await adminFn(sb, { action: "operator_reset", email }); },
     async signInEmail(email) {
       markLogin();
       const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
@@ -226,6 +247,10 @@ function demoApi(): Api {
     async session() { return db.user ? { userId: db.user } : null; },
     onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     async signInGoogle() { db.user = "c1"; save(); fire(); },
+    async signInPassword(email) { await this.signInEmail(email); },
+    async operatorFirstPassword(email) { await this.signInEmail(email); },
+    async operatorAccount() { return null; },
+    async resetOperator() { /* demo */ },
     async signInEmail(email) {
       const p = db.profiles.find((x) => x.email.toLowerCase() === email.toLowerCase());
       if (p) db.user = p.id;

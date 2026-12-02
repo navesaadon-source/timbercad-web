@@ -425,7 +425,8 @@ export function AdminClient() {
             <div><label className="label" htmlFor="c-op">מייל נוסף – מפעיל המכונה</label>
               <input id="c-op" type="email" className="field" dir="ltr" placeholder="operator@example.com"
                 value={cur.operator_email ?? ""} onChange={(e) => set({ operator_email: e.target.value })} />
-              <p className="mt-1 text-sm text-steel">נכנס עם המייל הזה (גוגל או קישור במייל, בלי הרשמה) ורואה את ההזמנות ואת מרכזי העבודה של הלקוח. לא פותח הזמנות ולא משנה אותן. מחיקת המייל מבטלת את הגישה.</p></div>
+              <p className="mt-1 text-sm text-steel">בכניסה הראשונה המפעיל יוצר לעצמו סיסמה (בדף הכניסה, "מפעיל מכונה"), בלי הרשמה ובלי מייל. רואה את ההזמנות ואת מרכזי העבודה של הלקוח, לא פותח הזמנות ולא משנה אותן. מחיקת המייל מבטלת את הגישה.</p>
+              {c?.operator_email && <OperatorAccess email={c.operator_email} />}</div>
             <div><label className="label" htmlFor="c-email">מייל (הלקוח נכנס איתו)</label><input id="c-email" type="email" className="field" dir="ltr" value={cur.email} onChange={(e) => set({ email: e.target.value })} /></div>
             <div><label className="label" htmlFor="c-role">הרשאה</label>
               <select id="c-role" className="field" value={cur.role} onChange={(e) => set({ role: e.target.value as Profile["role"] })}><option value="client">לקוח</option><option value="admin">מנהל</option></select></div>
@@ -559,5 +560,21 @@ export function AdminCatalog() {
         })}
       </div>
     </AppShell>
+  );
+}
+
+/** admin: has the client's machine operator already set a password? reset deletes the account so he sets a new one */
+function OperatorAccess({ email }: { email: string }) {
+  const { data: acc, reload } = useAsync(() => api.operatorAccount(email), [email]);
+  const [msg, setMsg] = useState("");
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      {acc ? <span className="text-ok">המפעיל כבר יצר סיסמה ({fmtDate(acc.created_at)})</span> : <span className="text-steel">המפעיל עוד לא נכנס</span>}
+      {acc && <button type="button" className="text-cut-ink underline" onClick={async () => {
+        if (!confirm(`לאפס את הסיסמה של ${email}? בכניסה הבאה הוא ייצור סיסמה חדשה.`)) return;
+        try { await api.resetOperator(email); setMsg("אופס. בכניסה הבאה המפעיל ייצור סיסמה חדשה."); reload(); } catch (e) { setMsg((e as Error).message); }
+      }}>איפוס סיסמה</button>}
+      {msg && <span role="status">{msg}</span>}
+    </p>
   );
 }

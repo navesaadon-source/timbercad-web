@@ -21,6 +21,11 @@ export default function Login() {
   const { me, loading } = useApp();
   const nav = useNavigate();
   const [email, setEmail] = useState("");
+  const [opOpen, setOpOpen] = useState(false);
+  const [opEmail, setOpEmail] = useState("");
+  const [opPw, setOpPw] = useState("");
+  const [opPw2, setOpPw2] = useState("");
+  const [opFirst, setOpFirst] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,6 +59,28 @@ export default function Login() {
             </form>
           )}
           {err && <p role="alert" className="text-red-700">{err}</p>}
+          <details className="mt-4 rounded-lg border border-line bg-white p-4" open={opOpen} onToggle={(e) => setOpOpen((e.target as HTMLDetailsElement).open)}>
+            <summary className="cursor-pointer font-semibold">מפעיל מכונה? כניסה עם מייל וסיסמה</summary>
+            <form className="mt-3 grid gap-3" onSubmit={(e) => {
+              e.preventDefault();
+              if (opFirst && opPw !== opPw2) { setErr("הסיסמאות לא זהות"); return; }
+              run(() => (opFirst ? api.operatorFirstPassword(opEmail, opPw) : api.signInPassword(opEmail, opPw)), () => nav("/portal"));
+            }}>
+              <label className="label" htmlFor="op-email">המייל שקיבלתם מהנגרייה</label>
+              <input id="op-email" type="email" required dir="ltr" className="field" value={opEmail} onChange={(e) => setOpEmail(e.target.value)} autoComplete="username" />
+              <label className="label" htmlFor="op-pw">{opFirst ? "סיסמה חדשה (8 תווים לפחות)" : "סיסמה"}</label>
+              <input id="op-pw" type="password" required minLength={opFirst ? 8 : 1} dir="ltr" className="field" value={opPw} onChange={(e) => setOpPw(e.target.value)}
+                autoComplete={opFirst ? "new-password" : "current-password"} />
+              {opFirst && (<>
+                <label className="label" htmlFor="op-pw2">הסיסמה שוב</label>
+                <input id="op-pw2" type="password" required minLength={8} dir="ltr" className="field" value={opPw2} onChange={(e) => setOpPw2(e.target.value)} autoComplete="new-password" />
+              </>)}
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-slate" checked={opFirst} onChange={(e) => setOpFirst(e.target.checked)} />
+                כניסה ראשונה: יצירת סיסמה</label>
+              <button className="btn-primary py-3" disabled={busy}>{opFirst ? "יצירת סיסמה וכניסה" : "כניסה"}</button>
+              <p className="text-xs text-steel">שכחתם את הסיסמה? פנו לטימבר קאד לאיפוס.</p>
+            </form>
+          </details>
           {api.demo && (
             <div className="mt-4 rounded-lg border border-dashed border-warn/60 bg-warn/5 p-4 text-sm">
               <b>מצב הדגמה.</b> המערכת עוד לא מחוברת למסד נתונים. אפשר להיכנס כ:

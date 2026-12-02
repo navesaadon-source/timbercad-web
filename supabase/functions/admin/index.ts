@@ -3,6 +3,9 @@
 //   delete_client – delete a client with all their orders and files
 //   set_email     – change a client's login e-mail (account and profile together)
 //   import        – bring clients and orders over from the previous system (safe to run again: skips what was imported)
+//   operator_reset – (admin) delete a machine operator's account, so he sets a new password on his next sign-in
+//   operator_first_password – (no sign-in needed) a machine operator sets his password the first time: only for an
+//                   e-mail the admin assigned to a client as its operator, and only while no account exists for it
 // Deploy: Edge Functions → Deploy a new function → name "admin" → paste → Deploy, then turn OFF "Verify JWT"
 // (the function checks the signed-in user and the admin role itself).
 
@@ -131,9 +134,38 @@ async function setEmail(id: string, email: string) {
   return { id, email };
 }
 
+/** first sign-in of a machine operator: the admin assigned the e-mail, the operator picks the password */
+async function operatorFirstPassword(emailIn: string, password: string) {
+  const email = (emailIn ?? "").trim().toLowerCase();
+  if (!email.includes("@")) throw new Error("כתובת מייל לא תקינה");
+  if ((password ?? "").length < 8) throw new Error("הסיסמה צריכה להיות באורך 8 תווים לפחות");
+  const { data: shop } = await sb.from("profiles").select("id").eq("role", "client").eq("status", "approved")
+    .ilike("operator_email", email).limit(1).maybeSingle();
+  if (!shop) throw new Error("המייל הזה לא הוגדר כמפעיל מכונה. פנו לטימבר קאד.");
+  const { data: exists } = await sb.from("profiles").select("id").ilike("email", email).limit(1).maybeSingle();
+  if (exists) throw new Error("כבר נקבעה סיסמה למייל הזה. שכחתם אותה? פנו לטימבר קאד לאיפוס.");
+  // the profile is created by the sign-up trigger as an approved operator (the e-mail is a client's operator_email)
+  const { error } = await sb.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw new Error(/already/i.test(error.message) ? "כבר נקבעה סיסמה למייל הזה. פנו לטימבר קאד לאיפוס." : error.message);
+  return { ok: true };
+}
+
+async function operatorReset(emailIn: string) {
+  const email = (emailIn ?? "").trim().toLowerCase();
+  const { data: p } = await sb.from("profiles").select("id, role").ilike("email", email).maybeSingle();
+  if (!p) return { ok: true, existed: false };                          // nothing to reset yet
+  if (p.role !== "operator") throw new Error("המייל הזה שייך לחשבון שאינו מפעיל מכונה");
+  const { error } = await sb.auth.admin.deleteUser(p.id);
+  if (error) throw error;
+  await sb.from("profiles").delete().eq("id", p.id);
+  return { ok: true, existed: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    const peek = await req.clone().json().catch(() => ({}));
+    if (peek?.action === "operator_first_password") return json(await operatorFirstPassword(peek.email, peek.password));
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: u } = await sb.auth.getUser(jwt);
     if (!u?.user) return json({ error: "צריך להתחבר מחדש" }, 401);
@@ -144,6 +176,7 @@ Deno.serve(async (req) => {
     if (body.action === "delete_client") return json(await deleteClient(body.id, u.user.id));
     if (body.action === "set_email") return json(await setEmail(body.id, body.email));
     if (body.action === "import") return json(await importAll(body.clients ?? [], body.orders ?? []));
+    if (body.action === "operator_reset") return json(await operatorReset(body.email));
     return json({ error: "פעולה לא מוכרת" }, 400);
   } catch (e) {
     return json({ error: (e as Error).message ?? String(e) }, 500);
