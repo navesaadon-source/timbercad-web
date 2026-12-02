@@ -83,12 +83,13 @@ export function NewOrder() {
     setBusy(true); setErr("");
     try {
       const o = await api.createOrder(d);
-      if (files.length) {
-        const att = [];
-        for (const f of files) att.push(await api.uploadFile(me.id, o.id, f));
-        await api.updateOrder(o.id, { attachments: att });
+      // the order exists now: a file that fails must not leave the form open (sending again would open a second order)
+      const att = [], failed: string[] = [];
+      for (const f of files) {
+        try { att.push(await api.uploadFile(me.id, o.id, f)); } catch { failed.push(f.name); }
       }
-      nav(`/portal/order/${o.id}`);
+      if (att.length) await api.updateOrder(o.id, { attachments: att });
+      nav(`/portal/order/${o.id}`, failed.length ? { state: { msg: `ההזמנה נפתחה, אבל ${failed.length === 1 ? "הקובץ" : "הקבצים"} ${failed.join(", ")} לא ${failed.length === 1 ? "עלה" : "עלו"}. אפשר להוסיף אותם בעמוד ההזמנה.` } } : undefined);
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   };
   return (

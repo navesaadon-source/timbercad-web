@@ -100,8 +100,9 @@ function supabaseApi(sb: SupabaseClient): Api {
     async deleteOrder(id) { ok(await sb.from("orders").delete().eq("id", id)); },
     async events(orderId) { return ok(await sb.from("order_events").select("*").eq("order_id", orderId).order("created_at")) as OrderEvent[]; },
     async uploadFile(userId, orderId, file) {
-      const safe = file.name.replace(/[^\w.\-֐-׿ ]+/g, "_");
-      const path = `${userId}/${orderId}/${Date.now()}_${safe}`;
+      // storage paths must be plain ASCII: keep only the extension; the real name (Hebrew too) stays in "name"
+      const ext = (file.name.match(/\.[A-Za-z0-9]{1,8}$/)?.[0] ?? "").toLowerCase();
+      const path = `${userId}/${orderId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`;
       ok(await sb.storage.from("project-files").upload(path, file, { upsert: false }));
       return { name: file.name, path, size: file.size, type: file.type };
     },

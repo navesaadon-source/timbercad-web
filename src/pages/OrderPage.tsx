@@ -1,6 +1,6 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Pause, Play, Pencil, ExternalLink, FileText, Trash2, LayoutGrid, AlertTriangle } from "lucide-react";
+import { Pause, Play, Pencil, ExternalLink, FileText, Trash2, LayoutGrid, AlertTriangle, Paperclip } from "lucide-react";
 import { AppShell, StatusBadge, StatusLine, fmtDate, fmtDateTime } from "@/components/ui";
 import { SpecSummary } from "@/components/SpecForms";
 import { OrderEditor, type Draft } from "@/components/OrderEditor";
@@ -18,7 +18,8 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState<"" | "freeze" | "cancel" | "delete">("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
+  const location = useLocation();
+  const [msg, setMsg] = useState<string>((location.state as { msg?: string } | null)?.msg ?? "");
   const isAdmin = admin && me?.role === "admin";
   const base = isAdmin ? "/admin" : "/portal";
 
@@ -86,9 +87,26 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
             </section>
           )}
 
-          {o.attachments.length > 0 && (
+          {(o.attachments.length > 0 || (editable && !o.is_sample)) && (
             <section className="panel p-5">
-              <h2 className="mb-3 text-2xl">קבצים מצורפים</h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl">קבצים מצורפים</h2>
+                {editable && !o.is_sample && (
+                  <label className="btn-ghost cursor-pointer"><Paperclip className="h-4 w-4" aria-hidden />{busy ? "מעלה…" : "הוספת קבצים"}
+                    <input type="file" multiple className="sr-only" disabled={busy} onChange={async (e) => {
+                      const files = [...(e.target.files ?? [])]; e.target.value = "";
+                      if (!files.length) return;
+                      setBusy(true); setMsg("");
+                      const att = [], failed: string[] = [];
+                      for (const f of files) {
+                        try { att.push(await api.uploadFile(o.user_id, o.id, f)); } catch { failed.push(f.name); }
+                      }
+                      try {
+                        if (att.length) await api.updateOrder(id, { attachments: [...o.attachments, ...att] });
+                        setMsg(failed.length ? `לא ${failed.length === 1 ? "עלה" : "עלו"}: ${failed.join(", ")}` : `${att.length === 1 ? "הקובץ נוסף" : `${att.length} קבצים נוספו`}.`);
+                        reload(); reloadEv();
+                      } catch (x) { setMsg((x as Error).message); } finally { setBusy(false); }
+                    }} /></label>)}</div>
+              {o.attachments.length === 0 && <p className="text-steel">עוד לא צורפו קבצים.</p>}
               <ul className="grid gap-2">
                 {o.attachments.map((a) => (
                   <li key={a.path}><button className="inline-flex items-center gap-2 text-info underline"
