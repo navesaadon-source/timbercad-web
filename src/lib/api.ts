@@ -54,7 +54,7 @@ export interface Api {
   watcher(): Promise<WatcherInfo | null>;
 }
 
-const ORDER_SELECT = "*, client:profiles!orders_user_id_fkey(id, full_name, company_name, email, phone, drive_folder)";
+const ORDER_SELECT = "*, client:profiles!orders_user_id_fkey(id, full_name, company_name, email, phone, drive_folder, imos_db)";
 
 // ───────────────────────── Supabase ─────────────────────────
 function supabaseApi(sb: SupabaseClient): Api {

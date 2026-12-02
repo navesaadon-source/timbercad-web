@@ -20,6 +20,8 @@ export interface Profile {
   defaults: HardwareSpec;      // one-time standard, loaded into each new order
   notes: string;               // admin-only notes
   drive_folder: string;
+  /** name of the client's iMOS database (several clients may share one); new orders get job_name "<imos_db>_<order_no>" */
+  imos_db?: string;
   /** false = service client: the PC does not open job folders for its orders */
   auto_folders?: boolean;        // customer folder name under the Drive root (e.g. COSMEC)
   /** new sign-ups wait for the admin's approval */
@@ -53,7 +55,7 @@ export interface Order {
   is_sample?: boolean;
   created_at: string;
   updated_at: string;
-  client?: Pick<Profile, "id" | "full_name" | "company_name" | "email" | "phone" | "drive_folder">;
+  client?: Pick<Profile, "id" | "full_name" | "company_name" | "email" | "phone" | "drive_folder" | "imos_db">;
 }
 
 export interface OrderEvent {

@@ -224,7 +224,8 @@ function AdminBox({ order, onStatus, onSave, onDelete, busy }:
         <p className="mt-1 text-sm text-steel">הלקוח רואה את הסטטוס מיד.</p>
       </div>
       <div><label className="label" htmlFor="a-job">שם העבודה ב-iMOS</label><input id="a-job" dir="auto" className="field" value={f.job_name} onChange={(e) => setF({ ...f, job_name: e.target.value })} />
-        <p className="mt-1 text-sm text-steel">שומרים את העבודה באימוס בשם הזה בדיוק. התיקייה: <bdi dir="ltr" className="break-all">{order.client?.drive_folder || "…"}{"\\CNC_FILES\\"}{f.job_name || "…"}</bdi></p></div>
+        <p className="mt-1 text-sm text-steel">שומרים את העבודה באימוס בשם הזה בדיוק (בלי # ובלי עברית){order.client?.imos_db ? <> · מאגר: <bdi dir="ltr">{order.client.imos_db}</bdi></> : null}.
+          {" "}<button type="button" className="text-info underline" onClick={() => navigator.clipboard?.writeText(f.job_name)}>העתקה</button></p></div>
       <div><label className="label" htmlFor="a-sheets">מספר לוחות</label><input id="a-sheets" type="number" min={0} className="field num" value={f.sheets_count} onChange={(e) => setF({ ...f, sheets_count: e.target.value })} /></div>
       <div><label className="label" htmlFor="a-notes">הערות פנימיות</label><textarea id="a-notes" rows={3} className="field" value={f.admin_notes} onChange={(e) => setF({ ...f, admin_notes: e.target.value })} />
         <p className="mt-1 text-sm text-steel">הלקוח לא רואה את ההערות האלה</p></div>
