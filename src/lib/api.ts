@@ -26,6 +26,8 @@ export interface Api {
   me(): Promise<Profile | null>;
   updateProfile(id: string, patch: Partial<Profile>): Promise<void>;
   clients(): Promise<Profile[]>;
+  /** for an operator: the shop(s) whose orders it may see */
+  myShops(): Promise<Pick<Profile, "id" | "company_name" | "full_name">[]>;
   catalog(): Promise<CatalogItem[]>;
   saveCatalogItem(item: Partial<CatalogItem>): Promise<void>;
   saveCatalogItems(items: Partial<CatalogItem>[]): Promise<void>;
@@ -80,14 +82,24 @@ function supabaseApi(sb: SupabaseClient): Api {
       return ok(await sb.from("profiles").select("*").eq("id", data.user.id).maybeSingle()) as Profile | null;
     },
     async updateProfile(id, patch) { ok(await sb.from("profiles").update(patch).eq("id", id)); },
-    async clients() { return ok(await sb.from("profiles").select("*").order("company_name")) as Profile[]; },
+    async clients() { return ok(await sb.from("profiles").select("*").neq("role", "operator").order("company_name")) as Profile[]; },
+    async myShops() {
+      const ids = (ok(await sb.rpc("operator_clients")) as string[] | null) ?? [];
+      if (!ids.length) return [];
+      return ok(await sb.from("profiles").select("id, company_name, full_name").in("id", ids)) as Pick<Profile, "id" | "company_name" | "full_name">[];
+    },
     async catalog() { return ok(await sb.from("catalog").select("*").order("category").order("sort")) as CatalogItem[]; },
     async saveCatalogItem(item) { ok(await sb.from("catalog").upsert(item)); },
     async saveCatalogItems(items) { if (items.length) ok(await sb.from("catalog").upsert(items)); },
     async deleteCatalogItems(ids) { if (ids.length) ok(await sb.from("catalog").delete().in("id", ids)); },
     async orders(opts) {
       let q = sb.from("orders").select(ORDER_SELECT).order("created_at", { ascending: false });
-      if (!opts?.all) { const s = await this.session(); if (s) q = q.eq("user_id", s.userId); }
+      if (!opts?.all) {
+        const s = await this.session();
+        // a client sees its own orders; a machine operator sees its shop's orders (row security enforces both)
+        const shops = (ok(await sb.rpc("operator_clients")) as string[] | null) ?? [];
+        if (s) q = q.in("user_id", [s.userId, ...shops]);
+      }
       else q = q.eq("is_sample", false);           // admin lists never show the clients' sample programs
       return ok(await q) as Order[];
     },
@@ -229,7 +241,8 @@ function demoApi(): Api {
     async signOut() { db.user = null; save(); fire(); },
     async me() { return delay(me()); },
     async updateProfile(id, patch) { db.profiles = db.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)); save(); },
-    async clients() { return delay(db.profiles); },
+    async clients() { return delay(db.profiles.filter((p) => p.role !== "operator")); },
+    async myShops() { return []; },
     async catalog() { return delay(db.catalog); },
     async saveCatalogItem(item) {
       if (item.id && db.catalog.some((c) => c.id === item.id)) db.catalog = db.catalog.map((c) => (c.id === item.id ? { ...c, ...item } : c));

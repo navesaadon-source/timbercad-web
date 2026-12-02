@@ -17,6 +17,7 @@ export function AppShell({ admin = false, children, title }: { admin?: boolean; 
   if (!me) return <Navigate to="/login" replace />;
   if (admin && me.role !== "admin") return <Navigate to="/portal" replace />;
   const pending = me.role !== "admin" && (me.status ?? "approved") !== "approved";
+  if (me.role === "operator" && /^\/portal\/(new|settings)/.test(location.hash.replace(/^#/, ""))) return <Navigate to="/portal" replace />;
   return (
     <div className="min-h-screen">
       <header>
@@ -40,9 +41,9 @@ export function AppShell({ admin = false, children, title }: { admin?: boolean; 
               <NavItem to="/admin/catalog">קטלוג</NavItem>
               <NavItem to="/portal" end>תצוגת לקוח</NavItem>
             </>) : (<>
-              <NavItem to="/portal" end>ההזמנות שלי</NavItem>
-              <NavItem to="/portal/new">הזמנה חדשה</NavItem>
-              <NavItem to="/portal/settings">הסטנדרט שלי</NavItem>
+              <NavItem to="/portal" end>{me.role === "operator" ? "הזמנות" : "ההזמנות שלי"}</NavItem>
+              {me.role !== "operator" && <NavItem to="/portal/new">הזמנה חדשה</NavItem>}
+              {me.role !== "operator" && <NavItem to="/portal/settings">הסטנדרט שלי</NavItem>}
               {me.role === "admin" && <NavItem to="/admin">ניהול</NavItem>}
             </>)}
           </div>

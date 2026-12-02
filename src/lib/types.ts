@@ -1,4 +1,5 @@
-export type Role = "admin" | "client";
+/** operator: the machine operator of a client shop – sees its orders and work centers, read-only */
+export type Role = "admin" | "client" | "operator";
 
 export type OrderStatus = "submitted" | "production" | "frozen" | "done" | "billing" | "billed" | "cancelled";
 
@@ -22,6 +23,8 @@ export interface Profile {
   drive_folder: string;
   /** name of the client's iMOS database (several clients may share one); new orders get job_name "<imos_db>_<order_no>" */
   imos_db?: string;
+  /** second e-mail: the shop's machine operator (read-only access to its orders and work centers) */
+  operator_email?: string;
   /** false = service client: the PC does not open job folders for its orders */
   auto_folders?: boolean;        // customer folder name under the Drive root (e.g. COSMEC)
   /** new sign-ups wait for the admin's approval */

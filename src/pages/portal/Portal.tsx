@@ -20,6 +20,9 @@ export function MyOrders() {
     if (me?.role === "admin" && first) nav("/admin", { replace: true });
   }, [me, nav]);
   const { data: all, error } = useAsync(() => api.orders(), [me?.id]);
+  const operator = me?.role === "operator";
+  const { data: shops } = useAsync(() => (operator ? api.myShops() : Promise.resolve([])), [me?.id, operator]);
+  const shop = shops?.map((c) => c.company_name || c.full_name).join(", ");
   const orders = all?.filter((o) => !o.is_sample);
   const sample = all?.find((o) => o.is_sample);
   const active = orders?.filter((o) => !["billed", "cancelled"].includes(o.status)) ?? [];
@@ -27,10 +30,13 @@ export function MyOrders() {
   return (
     <AppShell title="ההזמנות שלי">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-3xl">שלום {me?.full_name?.split(" ")[0]}</h1><p className="mt-1 text-steel">כאן רואים את כל ההזמנות ואת מצב העבודה בכל אחת.</p></div>
-        <Link to="/portal/new" className="btn-cut"><Plus className="h-5 w-5" aria-hidden />הזמנה חדשה</Link>
+        <div><h1 className="text-3xl">שלום {me?.full_name?.split(" ")[0] || ""}</h1>
+          <p className="mt-1 text-steel">{operator
+            ? <>ההזמנות של {shop || "הנגרייה"}. כאן פותחים את מרכז העבודה של כל הזמנה ומדפיסים מדבקות. פתיחת הזמנות נעשית מהחשבון של הנגרייה.</>
+            : "כאן רואים את כל ההזמנות ואת מצב העבודה בכל אחת."}</p></div>
+        {!operator && <Link to="/portal/new" className="btn-cut"><Plus className="h-5 w-5" aria-hidden />הזמנה חדשה</Link>}
       </div>
-      {me && !hasDefaults(me.defaults) && (
+      {me && !operator && !hasDefaults(me.defaults) && (
         <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-info/30 bg-info/5 p-4">
           <Settings2 className="h-6 w-6 text-info" aria-hidden />
           <p className="flex-1">הגדר פעם אחת את שיטת החיבור והפרזול שאתה עובד איתם, והם ייטענו אוטומטית לכל הזמנה חדשה.</p>
@@ -39,7 +45,9 @@ export function MyOrders() {
       )}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {orders && orders.length === 0 && (
-        <Empty title="עוד אין הזמנות">פותחים הזמנה, מעלים תוכניות, ואנחנו מתחילים לעבוד.<div className="mt-5"><Link to="/portal/new" className="btn-cut">פתיחת הזמנה ראשונה</Link></div></Empty>
+        operator
+          ? <Empty title="עוד אין הזמנות">כשהנגרייה תפתח הזמנה, היא תופיע כאן.</Empty>
+          : <Empty title="עוד אין הזמנות">פותחים הזמנה, מעלים תוכניות, ואנחנו מתחילים לעבוד.<div className="mt-5"><Link to="/portal/new" className="btn-cut">פתיחת הזמנה ראשונה</Link></div></Empty>
       )}
       {active.length > 0 && <OrderList orders={active} />}
       {past.length > 0 && (<><h2 className="mb-3 mt-10 text-2xl">הזמנות קודמות</h2><OrderList orders={past} /></>)}

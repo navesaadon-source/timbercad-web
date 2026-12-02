@@ -31,7 +31,8 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
 
   if (error) return <AppShell admin={admin} title="הזמנה"><p role="alert" className="text-red-700">{error}</p></AppShell>;
   if (!o) return <AppShell admin={admin} title="הזמנה"><p role="status" className="text-steel">טוען…</p></AppShell>;
-  const editable = isAdmin || clientCanEdit(o.status);
+  const operator = me?.role === "operator";                       // machine operator: read-only
+  const editable = isAdmin || (!operator && clientCanEdit(o.status));
 
   return (
     <AppShell admin={admin} title={`#${o.order_no} ${o.project_name}`}>
@@ -52,7 +53,7 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
           {!o.is_sample && <section className="panel p-5">
             <StatusLine status={o.status} />
             <p className="mt-4 text-steel">{statusHelp(o, isAdmin)}</p>
-            {!isAdmin && (
+            {!isAdmin && !operator && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {clientCanEdit(o.status) && !editing && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden />עריכת ההזמנה</button>}
                 {clientCanFreeze(o.status) && <button className="btn-ghost border-warn/50 text-warn" onClick={() => setConfirm("freeze")}><Pause className="h-4 w-4" aria-hidden />הקפאת העבודה</button>}

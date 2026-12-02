@@ -402,10 +402,10 @@ export function AdminClient() {
   if (!cur) return <AppShell admin title="לקוח"><p className="text-steel">טוען…</p></AppShell>;
   const set = (p: Partial<Profile>) => setF({ ...cur, ...p });
   const save = async () => {
-    const { full_name, company_name, phone, defaults, notes, drive_folder, role, auto_folders, status, imos_db } = cur;
+    const { full_name, company_name, phone, defaults, notes, drive_folder, role, auto_folders, status, imos_db, operator_email } = cur;
     try {
       if (c && cur.email.trim().toLowerCase() !== c.email.toLowerCase()) await api.setEmail(id!, cur.email);
-      await api.updateProfile(id, { full_name, company_name, phone, defaults, notes, drive_folder, role, auto_folders, imos_db: (imos_db ?? "").trim(), ...(status ? { status } : {}) }); setMsg("נשמר"); setF(null); reload(); } catch (e) { setMsg((e as Error).message); }
+      await api.updateProfile(id, { full_name, company_name, phone, defaults, notes, drive_folder, role, auto_folders, imos_db: (imos_db ?? "").trim(), operator_email: (operator_email ?? "").trim().toLowerCase(), ...(status ? { status } : {}) }); setMsg("נשמר"); setF(null); reload(); } catch (e) { setMsg((e as Error).message); }
   };
   const mine = orders?.filter((o) => o.user_id === id) ?? [];
   return (
@@ -422,6 +422,10 @@ export function AdminClient() {
               <input id="c-imos" className="field" dir="ltr" placeholder="cosmec" pattern="[A-Za-z0-9_\-]*" title="אותיות באנגלית, ספרות, _ או -"
                 value={cur.imos_db ?? ""} onChange={(e) => set({ imos_db: e.target.value.replace(/[^A-Za-z0-9_-]/g, "") })} />
               <p className="mt-1 text-sm text-steel">שם העבודה באימוס בהזמנות חדשות: <bdi dir="ltr">{(cur.imos_db || "…") + "_<מספר הזמנה>"}</bdi></p></div>
+            <div><label className="label" htmlFor="c-op">מייל נוסף – מפעיל המכונה</label>
+              <input id="c-op" type="email" className="field" dir="ltr" placeholder="operator@example.com"
+                value={cur.operator_email ?? ""} onChange={(e) => set({ operator_email: e.target.value })} />
+              <p className="mt-1 text-sm text-steel">נכנס עם המייל הזה (גוגל או קישור במייל, בלי הרשמה) ורואה את ההזמנות ואת מרכזי העבודה של הלקוח. לא פותח הזמנות ולא משנה אותן. מחיקת המייל מבטלת את הגישה.</p></div>
             <div><label className="label" htmlFor="c-email">מייל (הלקוח נכנס איתו)</label><input id="c-email" type="email" className="field" dir="ltr" value={cur.email} onChange={(e) => set({ email: e.target.value })} /></div>
             <div><label className="label" htmlFor="c-role">הרשאה</label>
               <select id="c-role" className="field" value={cur.role} onChange={(e) => set({ role: e.target.value as Profile["role"] })}><option value="client">לקוח</option><option value="admin">מנהל</option></select></div>
