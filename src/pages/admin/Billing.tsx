@@ -174,8 +174,19 @@ function OrdersTab({ orders, clients, rateOf, billOf, month, reload }: {
                     <td className="p-2.5"><input className="field w-20 py-1" inputMode="numeric" aria-label={`לוחות בהזמנה ${o.order_no}`} defaultValue={o.sheets_count ?? ""}
                       onBlur={async (e) => { const v = num(e.target.value); if (v !== (o.sheets_count ?? null)) { await api.updateOrder(o.id, { sheets_count: v }); reload(); } }} /></td>
                     <td className="p-2.5"><span className="num font-semibold">{ils(k.amount)}</span><div className="text-xs text-steel">{k.how}</div></td>
-                    <td className="p-2.5"><input className="field w-28 py-1" inputMode="decimal" aria-label={`סכום לחיוב בהזמנה ${o.order_no}`} placeholder={k.amount == null ? "סכום" : String(k.amount)} defaultValue={b?.amount ?? ""}
-                      onBlur={async (e) => { const v = num(e.target.value); if (v !== (b?.amount ?? null)) { await api.saveOrderBilling({ order_id: o.id, amount: v }); reload(); } }} /></td>
+                    <td className="p-2.5">
+                      {/* filled with the price from the client's rates; typing another amount overrides it for this order */}
+                      <input key={`${o.id}:${b?.amount ?? ""}:${k.amount ?? ""}`} className={`field w-28 py-1 ${b?.amount != null ? "border-cut-ink" : ""}`} inputMode="decimal"
+                        aria-label={`סכום לחיוב בהזמנה ${o.order_no}`} placeholder="סכום" defaultValue={b?.amount ?? k.amount ?? ""}
+                        onBlur={async (e) => {
+                          const v = num(e.target.value);
+                          const next = v == null || v === k.amount ? null : v;         // same as the rate (or empty) = automatic
+                          if (next !== (b?.amount ?? null)) { await api.saveOrderBilling({ order_id: o.id, amount: next }); reload(); }
+                        }} />
+                      {b?.amount != null && k.amount != null && b.amount !== k.amount && (
+                        <div className="mt-0.5 text-xs text-cut-ink">עודכן ידנית ·{" "}
+                          <button className="underline" onClick={async () => { await api.saveOrderBilling({ order_id: o.id, amount: null }); reload(); }}>חזרה ל-{ils(k.amount)}</button></div>)}
+                    </td>
                     <td className="p-2.5"><input className="field min-w-40 py-1" aria-label={`הערת חיוב להזמנה ${o.order_no}`} defaultValue={b?.note ?? ""}
                       onBlur={async (e) => { if (e.target.value !== (b?.note ?? "")) { await api.saveOrderBilling({ order_id: o.id, note: e.target.value }); reload(); } }} /></td>
                   </tr>);
