@@ -117,5 +117,8 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   return <div className="rounded-xl border border-dashed border-line bg-white p-10 text-center"><h2 className="text-2xl">{title}</h2><div className="mt-3 text-steel">{children}</div></div>;
 }
 
-export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString("he-IL", { day: "numeric", month: "numeric", year: "2-digit" }) : "");
-export const fmtDateTime = (s: string) => new Date(s).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** DD/MM/YYYY */
+export const fmtDate = (s: string | null | undefined) => { if (!s) return ""; const d = new Date(s); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`; };
+/** DD/MM/YYYY HH:MM */
+export const fmtDateTime = (s: string) => { const d = new Date(s); return `${fmtDate(s)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };

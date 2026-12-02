@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Download, Plus, Trash2, Check } from "lucide-react";
 import * as XLSX from "xlsx";
-import { AppShell, StatusBadge } from "@/components/ui";
+import { AppShell, StatusBadge, fmtDate } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAsync } from "@/lib/store";
 import { VAT, ils, monthHours, monthKey, monthLabel, orderPrice } from "@/lib/billing";
@@ -262,7 +262,7 @@ function HoursTab({ month, clients, orders, hours, rateOf, reload }: {
                   const o = orders.find((x) => x.id === h.order_id);
                   return (
                     <tr key={h.id} className="border-t border-line">
-                      <td className="num p-2.5">{new Date(h.work_date).toLocaleDateString("he-IL")}</td>
+                      <td className="num p-2.5">{fmtDate(h.work_date)}</td>
                       <td className="num p-2.5 font-semibold">{h.hours}</td>
                       <td className="p-2.5">{h.description}</td>
                       <td className="p-2.5">{o ? <Link to={`/admin/order/${o.id}`} className="hover:underline">#{o.order_no}</Link> : "—"}</td>

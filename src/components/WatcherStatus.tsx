@@ -1,3 +1,4 @@
+import { fmtDateTime } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAsync } from "@/lib/store";
 
@@ -8,7 +9,7 @@ export function WatcherStatus() {
   const w = data.w;
   const age = w ? (Date.now() - new Date(w.at).getTime()) / 60000 : Infinity;
   const online = age < 5;
-  const when = !w ? "" : age < 1 ? "עכשיו" : age < 60 ? `לפני ${Math.round(age)} דק׳` : new Date(w.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  const when = !w ? "" : age < 1 ? "עכשיו" : age < 60 ? `לפני ${Math.round(age)} דק׳` : fmtDateTime(w.at);
   return (
     <div className="mb-4 grid gap-2">
       <p className={`flex flex-wrap items-center gap-2 text-sm ${online ? "text-ok" : "text-warn"}`} role="status">

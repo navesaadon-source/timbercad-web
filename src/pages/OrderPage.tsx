@@ -182,7 +182,15 @@ function HubCard({ order }: { order: Order }) {
       setErr(/not found|404|does not exist/i.test(m) ? "מרכז העבודה עוד בהכנה. הוא יופיע כאן כמה דקות אחרי שייצוא התוכניות מסתיים." : m);
     } finally { setBusy(false); }
   };
-  const newTab = () => { if (!html) return; const url = URL.createObjectURL(new Blob([html], { type: "text/html" })); window.open(url, "_blank", "noopener"); };
+  // the work center runs from its own (blob) address: in a srcdoc frame its #links resolved against the site's
+  // address, so "back" loaded the site inside the frame ("page not found")
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!html) { setUrl(""); return; }
+    const u = URL.createObjectURL(new Blob([html], { type: "text/html" })); setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [html]);
+  const newTab = () => { if (url) window.open(url, "_blank", "noopener"); };
   useEffect(() => {
     if (!html) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setHtml(null);
@@ -202,8 +210,8 @@ function HubCard({ order }: { order: Order }) {
             <button className="btn-ghost py-1.5 text-sm" onClick={newTab}><ExternalLink className="h-4 w-4" aria-hidden />בחלון נפרד</button>
             <button className="btn-primary border border-white/30 py-1.5 text-sm" onClick={() => setHtml(null)} autoFocus>סגירה</button>
           </div>
-          <iframe title="מרכז העבודה" srcDoc={html} className="w-full flex-1 border-0 bg-white"
-            sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-popups" />
+          {url && <iframe title="מרכז העבודה" src={url} className="w-full flex-1 border-0 bg-white"
+            sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-popups" />}
         </div>
       )}
     </section>
