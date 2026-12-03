@@ -614,3 +614,8 @@ drop policy if exists "files read" on storage.objects;
 create policy "files read" on storage.objects for select to authenticated
   using (bucket_id in ('project-files', 'hubs') and ((storage.foldername(name))[1] = auth.uid()::text
          or (storage.foldername(name))[1] in (select public.operator_clients()::text) or public.is_admin()));
+
+-- Phase 10: one-time "install the app" invitation.
+-- New clients/operators start with false; everyone who existed when this was added is marked done (not asked).
+alter table public.profiles add column if not exists app_prompt_done boolean not null default false;
+update public.profiles set app_prompt_done = true where created_at < now();

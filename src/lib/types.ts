@@ -25,6 +25,7 @@ export interface Profile {
   imos_db?: string;
   /** second e-mail: the shop's machine operator (read-only access to its orders and work centers) */
   operator_email?: string;
+  app_prompt_done?: boolean;   // the "install the app" invitation was shown once (accepted or declined)
   /** false = service client: the PC does not open job folders for its orders */
   auto_folders?: boolean;        // customer folder name under the Drive root (e.g. COSMEC)
   /** new sign-ups wait for the admin's approval */

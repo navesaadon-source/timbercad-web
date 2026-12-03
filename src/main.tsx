@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import "./styles.css";
+import "@/lib/install";   // catches the browser's install event early
 import { AppProvider } from "@/lib/store";
 import A11yMenu from "@/components/A11yMenu";
 import Home from "@/pages/Home";

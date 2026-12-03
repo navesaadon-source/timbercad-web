@@ -6,6 +6,7 @@ import { NavItem } from "./Site";
 import { useApp } from "@/lib/store";
 import { api } from "@/lib/api";
 import Registration from "./Registration";
+import InstallPrompt from "./InstallPrompt";
 import { STATUS, FLOW, flowIndex } from "@/lib/status";
 import type { OrderStatus } from "@/lib/types";
 
@@ -51,6 +52,7 @@ export function AppShell({ admin = false, children, title }: { admin?: boolean; 
       </header>
       {api.demo && <div className="bg-warn/15 px-5 py-1.5 text-center text-sm">מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה.</div>}
       <main id="main" className="mx-auto max-w-7xl px-5 py-8">{pending ? <Registration /> : children}</main>
+      {!pending && <InstallPrompt />}
     </div>
   );
 }
