@@ -411,7 +411,10 @@ export function AdminClient() {
   return (
     <AppShell admin title={cur.company_name || cur.full_name}>
       <p className="mb-2 text-sm"><Link to="/admin/clients" className="text-info underline">כל הלקוחות</Link></p>
-      <h1 className="mb-6 text-3xl">{cur.company_name || cur.full_name}</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl">{cur.company_name || cur.full_name}</h1>
+        {cur.role === "client" && <Link to={`/admin/as/${id}`} className="btn-primary"><Eye className="h-4 w-4" aria-hidden />צפייה כמו הלקוח</Link>}
+      </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_26rem]">
         <div className="grid content-start gap-6">
           <section className="panel grid gap-4 p-5 sm:grid-cols-2">

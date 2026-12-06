@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import "./styles.css";
-import "@/lib/install";   // catches the browser's install event early
+import "@/lib/install";
+import { ViewAsRoute } from "@/lib/viewAs";   // catches the browser's install event early
 import { AppProvider } from "@/lib/store";
 import A11yMenu from "@/components/A11yMenu";
 import Home from "@/pages/Home";
@@ -45,6 +46,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/admin/catalog" element={<AdminCatalog />} />
           <Route path="/admin/import" element={<AdminImport />} />
           <Route path="/admin/billing" element={<AdminBilling />} />
+          <Route path="/admin/as/:clientId" element={<ViewAsRoute><MyOrders /></ViewAsRoute>} />
+          <Route path="/admin/as/:clientId/order/:id" element={<ViewAsRoute><OrderPage /></ViewAsRoute>} />
           <Route path="*" element={<PublicPage><div className="mx-auto max-w-xl px-5 py-24 text-center"><h1 className="text-4xl">העמוד לא נמצא</h1><a href="#/" className="btn-primary mt-6">לדף הבית</a></div></PublicPage>} />
         </Routes>
         <A11yMenu />

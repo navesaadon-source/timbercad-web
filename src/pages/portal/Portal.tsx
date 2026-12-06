@@ -5,6 +5,7 @@ import { AppShell, Empty, StatusBadge, fmtDate } from "@/components/ui";
 import { HardwareForm } from "@/components/SpecForms";
 import { OrderEditor, type Draft } from "@/components/OrderEditor";
 import { api } from "@/lib/api";
+import { useViewAs, ViewAsBanner } from "@/lib/viewAs";
 import { useApp, useAsync } from "@/lib/store";
 import { STATUS } from "@/lib/status";
 import type { HardwareSpec } from "@/lib/types";
@@ -12,14 +13,18 @@ import type { HardwareSpec } from "@/lib/types";
 export const hasDefaults = (h?: HardwareSpec) => !!(h && (h.connection_method || h.hinge?.brand || h.drawer?.system_type));
 
 export function MyOrders() {
-  const { me } = useApp();
+  const { me: self } = useApp();
+  const va = useViewAs();                                  // admin looking at a client's screen
+  const me = va?.client ?? self;
+  const base = va?.base ?? "/portal";
   const nav = useNavigate();
   useEffect(() => {
+    if (va) return;
     let first = false;
     try { first = !sessionStorage.getItem("tc-admin-landed"); sessionStorage.setItem("tc-admin-landed", "1"); } catch { /* ignore */ }
     if (me?.role === "admin" && first) nav("/admin", { replace: true });
-  }, [me, nav]);
-  const { data: all, error } = useAsync(() => api.orders(), [me?.id]);
+  }, [me, nav, va]);
+  const { data: all, error } = useAsync(() => (va ? api.orders({ userId: va.client.id }) : api.orders()), [me?.id]);
   const operator = me?.role === "operator";
   const { data: shops } = useAsync(() => (operator ? api.myShops() : Promise.resolve([])), [me?.id, operator]);
   const shop = shops?.map((c) => c.company_name || c.full_name).join(", ");
@@ -28,19 +33,21 @@ export function MyOrders() {
   const active = orders?.filter((o) => !["billed", "cancelled"].includes(o.status)) ?? [];
   const past = orders?.filter((o) => ["billed", "cancelled"].includes(o.status)) ?? [];
   return (
-    <AppShell title="ההזמנות שלי">
+    <AppShell admin={!!va} title={va ? `צפייה כלקוח – ${va.client.company_name || va.client.full_name}` : "ההזמנות שלי"}>
+      <ViewAsBanner />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-3xl">שלום {me?.full_name?.split(" ")[0] || ""}</h1>
           <p className="mt-1 text-steel">{operator
             ? <>ההזמנות של {shop || "הנגרייה"}. כאן פותחים את מרכז העבודה של כל הזמנה ומדפיסים מדבקות. פתיחת הזמנות נעשית מהחשבון של הנגרייה.</>
             : "כאן רואים את כל ההזמנות ואת מצב העבודה בכל אחת."}</p></div>
-        {!operator && <Link to="/portal/new" className="btn-cut"><Plus className="h-5 w-5" aria-hidden />הזמנה חדשה</Link>}
+        {!operator && va && <span className="btn-cut cursor-not-allowed opacity-60" title="בתצוגה בלבד"><Plus className="h-5 w-5" aria-hidden />הזמנה חדשה</span>}
+        {!operator && !va && <Link to="/portal/new" className="btn-cut"><Plus className="h-5 w-5" aria-hidden />הזמנה חדשה</Link>}
       </div>
       {me && !operator && !hasDefaults(me.defaults) && (
         <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-info/30 bg-info/5 p-4">
           <Settings2 className="h-6 w-6 text-info" aria-hidden />
           <p className="flex-1">הגדר פעם אחת את שיטת החיבור והפרזול שאתה עובד איתם, והם ייטענו אוטומטית לכל הזמנה חדשה.</p>
-          <Link to="/portal/settings" className="btn-primary">הגדרת הסטנדרט</Link>
+          {va ? <span className="btn-primary cursor-not-allowed opacity-60">הגדרת הסטנדרט</span> : <Link to="/portal/settings" className="btn-primary">הגדרת הסטנדרט</Link>}
         </div>
       )}
       {error && <p role="alert" className="text-red-700">{error}</p>}
@@ -49,10 +56,10 @@ export function MyOrders() {
           ? <Empty title="עוד אין הזמנות">כשהנגרייה תפתח הזמנה, היא תופיע כאן.</Empty>
           : <Empty title="עוד אין הזמנות">פותחים הזמנה, מעלים תוכניות, ואנחנו מתחילים לעבוד.<div className="mt-5"><Link to="/portal/new" className="btn-cut">פתיחת הזמנה ראשונה</Link></div></Empty>
       )}
-      {active.length > 0 && <OrderList orders={active} />}
-      {past.length > 0 && (<><h2 className="mb-3 mt-10 text-2xl">הזמנות קודמות</h2><OrderList orders={past} /></>)}
+      {active.length > 0 && <OrderList orders={active} base={base} />}
+      {past.length > 0 && (<><h2 className="mb-3 mt-10 text-2xl">הזמנות קודמות</h2><OrderList orders={past} base={base} /></>)}
       {sample && (
-        <Link to={`/portal/order/${sample.id}`} className="mt-10 flex flex-wrap items-center gap-4 border-2 border-dashed border-cut-ink/60 bg-white p-5 hover:bg-sheet">
+        <Link to={`${base}/order/${sample.id}`} className="mt-10 flex flex-wrap items-center gap-4 border-2 border-dashed border-cut-ink/60 bg-white p-5 hover:bg-sheet">
           <span className="grid h-12 w-12 flex-none place-items-center bg-slate font-display text-2xl text-white" aria-hidden>?</span>
           <span className="min-w-60 flex-1"><b className="text-lg">תוכנית לדוגמה</b><br /><span className="text-steel">ככה נראה מרכז העבודה שתקבלו לכל הזמנה: פריסת פלטות, מדבקות, דוחות בנייה וקבצי מכונה.</span></span>
           <span className="btn-cut">לפתיחת הדוגמה</span>
@@ -62,12 +69,12 @@ export function MyOrders() {
   );
 }
 
-function OrderList({ orders }: { orders: NonNullable<Awaited<ReturnType<typeof api.orders>>> }) {
+function OrderList({ orders, base }: { orders: NonNullable<Awaited<ReturnType<typeof api.orders>>>; base: string }) {
   return (
     <ul className="grid gap-3">
       {orders.map((o) => (
         <li key={o.id}>
-          <Link to={`/portal/order/${o.id}`} className="panel flex flex-wrap items-center gap-x-6 gap-y-2 p-4 hover:border-steel">
+          <Link to={`${base}/order/${o.id}`} className="panel flex flex-wrap items-center gap-x-6 gap-y-2 p-4 hover:border-steel">
             <span className="num w-14 font-display text-lg text-steel">#{o.order_no}</span>
             <span className="min-w-40 flex-1 text-lg font-semibold">{o.project_name}</span>
             <span className="text-sm text-steel">{STATUS[o.status].client}</span>

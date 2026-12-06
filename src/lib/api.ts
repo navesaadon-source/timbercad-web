@@ -40,7 +40,7 @@ export interface Api {
   saveCatalogItem(item: Partial<CatalogItem>): Promise<void>;
   saveCatalogItems(items: Partial<CatalogItem>[]): Promise<void>;
   deleteCatalogItems(ids: string[]): Promise<void>;
-  orders(opts?: { all?: boolean }): Promise<Order[]>;
+  orders(opts?: { all?: boolean; userId?: string }): Promise<Order[]>;
   order(id: string): Promise<Order | null>;
   createOrder(o: NewOrder): Promise<Order>;
   updateOrder(id: string, patch: OrderPatch): Promise<void>;
@@ -115,7 +115,8 @@ function supabaseApi(sb: SupabaseClient): Api {
     async deleteCatalogItems(ids) { if (ids.length) ok(await sb.from("catalog").delete().in("id", ids)); },
     async orders(opts) {
       let q = sb.from("orders").select(ORDER_SELECT).order("created_at", { ascending: false });
-      if (!opts?.all) {
+      if (opts?.userId) q = q.eq("user_id", opts.userId);   // admin viewing one client's screens (sample included)
+      else if (!opts?.all) {
         const s = await this.session();
         // a client sees its own orders; a machine operator sees its shop's orders (row security enforces both)
         const shops = (ok(await sb.rpc("operator_clients")) as string[] | null) ?? [];
@@ -278,7 +279,7 @@ function demoApi(): Api {
     async deleteCatalogItems(ids) { db.catalog = db.catalog.filter((c) => !ids.includes(c.id)); save(); },
     async orders(opts) {
       const u = me(); if (!u) return [];
-      const list = db.orders.filter((o) => (opts?.all && u.role === "admin") || o.user_id === u.id);
+      const list = db.orders.filter((o) => opts?.userId ? o.user_id === opts.userId : (opts?.all && u.role === "admin") || o.user_id === u.id);
       return delay(list.map(withClient).sort((a, b) => b.created_at.localeCompare(a.created_at)));
     },
     async order(id) { const o = db.orders.find((x) => x.id === id); return delay(o ? withClient(o) : null); },

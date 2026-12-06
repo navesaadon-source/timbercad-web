@@ -1,11 +1,12 @@
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Pause, Play, Pencil, ExternalLink, FileText, Trash2, LayoutGrid, AlertTriangle, Paperclip } from "lucide-react";
+import { Pause, Play, Pencil, ExternalLink, FileText, Trash2, LayoutGrid, AlertTriangle, Paperclip, Eye } from "lucide-react";
 import { AppShell, StatusBadge, StatusLine, fmtDate, fmtDateTime } from "@/components/ui";
 import { SpecSummary } from "@/components/SpecForms";
 import { OrderEditor, type Draft } from "@/components/OrderEditor";
 import { api } from "@/lib/api";
 import { useApp, useAsync } from "@/lib/store";
+import { useViewAs, ViewAsBanner } from "@/lib/viewAs";
 import { ADMIN_STATUSES, STATUS, clientCanCancel, clientCanEdit, clientCanFreeze, clientCanResume } from "@/lib/status";
 import type { Order, OrderStatus } from "@/lib/types";
 
@@ -20,8 +21,9 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
   const [busy, setBusy] = useState(false);
   const location = useLocation();
   const [msg, setMsg] = useState<string>((location.state as { msg?: string } | null)?.msg ?? "");
-  const isAdmin = admin && me?.role === "admin";
-  const base = isAdmin ? "/admin" : "/portal";
+  const va = useViewAs();                                         // admin seeing the client's own page: read-only
+  const isAdmin = admin && me?.role === "admin" && !va;
+  const base = va ? va.base : isAdmin ? "/admin" : "/portal";
 
   const act = async (fn: () => Promise<void>, done?: string) => {
     setBusy(true); setMsg("");
@@ -32,10 +34,11 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
   if (error) return <AppShell admin={admin} title="הזמנה"><p role="alert" className="text-red-700">{error}</p></AppShell>;
   if (!o) return <AppShell admin={admin} title="הזמנה"><p role="status" className="text-steel">טוען…</p></AppShell>;
   const operator = me?.role === "operator";                       // machine operator: read-only
-  const editable = isAdmin || (!operator && clientCanEdit(o.status));
+  const editable = isAdmin || (!va && !operator && clientCanEdit(o.status));
 
   return (
-    <AppShell admin={admin} title={`#${o.order_no} ${o.project_name}`}>
+    <AppShell admin={admin || !!va} title={`#${o.order_no} ${o.project_name}`}>
+      <ViewAsBanner />
       <p className="mb-2 text-sm"><Link to={base} className="text-info underline">{isAdmin ? "כל ההזמנות" : "ההזמנות שלי"}</Link></p>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-3xl"><span className="num text-steel">#{o.order_no}</span> {o.project_name}</h1>
@@ -45,6 +48,7 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
           קבצי המכונה (NC) בתוכנית הזו הוכנו למכונה אחרת ואינם מתאימים למכונה שלכם. אין להריץ אותם: הרצה עלולה לגרום נזק למכונה, לכלים ולחומר.</p>}
         <StatusBadge status={o.status} admin={isAdmin} />
         {isAdmin && o.client && <Link to={`/admin/clients/${o.user_id}`} className="text-info underline">{o.client.company_name || o.client.full_name}</Link>}
+        {isAdmin && <Link to={`/admin/as/${o.user_id}/order/${o.id}`} className="inline-flex items-center gap-1 text-info underline"><Eye className="h-4 w-4" aria-hidden />איך הלקוח רואה</Link>}
         <span className="mr-auto text-sm text-steel">נפתחה {fmtDate(o.created_at)}</span>
       </div>
 
@@ -53,7 +57,7 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
           {!o.is_sample && <section className="panel p-5">
             <StatusLine status={o.status} />
             <p className="mt-4 text-steel">{statusHelp(o, isAdmin)}</p>
-            {!isAdmin && !operator && (
+            {!isAdmin && !operator && !va && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {clientCanEdit(o.status) && !editing && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden />עריכת ההזמנה</button>}
                 {clientCanFreeze(o.status) && <button className="btn-ghost border-warn/50 text-warn" onClick={() => setConfirm("freeze")}><Pause className="h-4 w-4" aria-hidden />הקפאת העבודה</button>}
