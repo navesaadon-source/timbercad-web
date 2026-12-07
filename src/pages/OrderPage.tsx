@@ -192,9 +192,12 @@ function HubCard({ order }: { order: Order }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     if (!html) { setUrl(""); return; }
-    const u = URL.createObjectURL(new Blob([html], { type: "text/html" })); setUrl(u);
+    // the order's name from the site names the machine lists (COSMEC .LTS) the work center writes
+    const tag = `<script>window.TC_ORDER_NAME=${JSON.stringify(order.project_name).replace(/</g, "\\u003c")}</script>`;
+    const page = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + tag) : tag + html;
+    const u = URL.createObjectURL(new Blob([page], { type: "text/html" })); setUrl(u);
     return () => URL.revokeObjectURL(u);
-  }, [html]);
+  }, [html, order.project_name]);
   const newTab = () => { if (url) window.open(url, "_blank", "noopener"); };
   useEffect(() => {
     if (!html) return;
@@ -215,8 +218,9 @@ function HubCard({ order }: { order: Order }) {
             <button className="btn-ghost py-1.5 text-sm" onClick={newTab}><ExternalLink className="h-4 w-4" aria-hidden />בחלון נפרד</button>
             <button className="btn-primary border border-white/30 py-1.5 text-sm" onClick={() => setHtml(null)} autoFocus>סגירה</button>
           </div>
-          {url && <iframe title="מרכז העבודה" src={url} className="w-full flex-1 border-0 bg-white"
-            sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-popups" />}
+          {/* no sandbox: the frame is our own same-origin page (a sandbox with scripts + same-origin isolates nothing),
+              and a sandboxed frame may not open the folder picker used to save machine files straight into C:\PGM */}
+          {url && <iframe title="מרכז העבודה" src={url} className="w-full flex-1 border-0 bg-white" />}
         </div>
       )}
     </section>
