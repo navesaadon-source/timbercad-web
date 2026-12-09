@@ -76,7 +76,7 @@ function supabaseApi(sb: SupabaseClient): Api {
     // Redirect back to the site root (no #hash – the router owns the hash); PKCE returns ?code=… which supabase-js exchanges.
     async signInGoogle() {
       markLogin();
-      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
       if (error) throw error;
     },
     async signInPassword(email, password) {
