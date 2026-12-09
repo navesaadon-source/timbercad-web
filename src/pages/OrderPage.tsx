@@ -176,6 +176,8 @@ function Confirm({ children, onYes, onNo, yes, busy, danger }: { children: React
 }
 
 function HubCard({ order }: { order: Order }) {
+  const { me } = useApp();
+  const va = useViewAs();
   const [busy, setBusy] = useState(false);
   const [html, setHtml] = useState<string | null>(null);
   const [err, setErr] = useState("");
@@ -193,11 +195,23 @@ function HubCard({ order }: { order: Order }) {
   useEffect(() => {
     if (!html) { setUrl(""); return; }
     // the order's name from the site names the machine lists (COSMEC .LTS) the work center writes
-    const tag = `<script>window.TC_ORDER_NAME=${JSON.stringify(order.project_name).replace(/</g, "\\u003c")}</script>`;
+    const ls = me?.label_size && me.label_size.w >= 20 && me.label_size.h >= 15 ? `;window.TC_LABEL_SIZE=${JSON.stringify({ w: +me.label_size.w, h: +me.label_size.h })}` : "";
+    const tag = `<script>window.TC_ORDER_NAME=${JSON.stringify(order.project_name).replace(/</g, "\\u003c")}${ls}</script>`;
     const page = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + tag) : tag + html;
     const u = URL.createObjectURL(new Blob([page], { type: "text/html" })); setUrl(u);
     return () => URL.revokeObjectURL(u);
-  }, [html, order.project_name]);
+  }, [html, order.project_name]); // eslint-disable-line react-hooks/exhaustive-deps -- the saved size is read once, when the work center opens
+  // the work center reports the label size the user picked; it is kept on the user's own profile (not when an admin is viewing as a client)
+  useEffect(() => {
+    if (!html || !me || va) return;
+    const onMsg = (e: MessageEvent) => {
+      const v = (e.data as { tcLabelSize?: { w: number; h: number } } | null)?.tcLabelSize;
+      if (e.origin !== location.origin || !v || !(v.w >= 20 && v.w <= 300 && v.h >= 15 && v.h <= 300)) return;
+      api.updateProfile(me.id, { label_size: { w: Math.round(v.w), h: Math.round(v.h) } }).catch(() => { /* column not added yet: the browser copy still works */ });
+    };
+    addEventListener("message", onMsg);
+    return () => removeEventListener("message", onMsg);
+  }, [html, me, va]);
   const newTab = () => { if (url) window.open(url, "_blank", "noopener"); };
   useEffect(() => {
     if (!html) return;
