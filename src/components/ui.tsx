@@ -75,13 +75,14 @@ export function StatusLine({ status }: { status: OrderStatus }) {
       {FLOW.map((s, i) => {
         const done = i < idx, cur = i === idx;
         const frozenHere = cur && status === "frozen";
+        const waitHere = cur && status === "approval";     // plan sent to the client: the first step shows "waiting for approval"
         return (
           <li key={s} className="flex flex-1 items-center gap-2 last:flex-none" aria-current={cur ? "step" : undefined}>
             <span className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 text-sm font-bold
-              ${frozenHere ? "border-warn bg-warn text-white" : cur ? "border-cut bg-cut text-white" : done ? "border-slate bg-slate text-white" : "border-line bg-white text-steel"}`}>
+              ${frozenHere || waitHere ? "border-warn bg-warn text-white" : cur ? "border-cut bg-cut text-white" : done ? "border-slate bg-slate text-white" : "border-line bg-white text-steel"}`}>
               {done ? "✓" : frozenHere ? "❚❚" : i + 1}
             </span>
-            <span className={`whitespace-nowrap text-sm ${cur ? "font-bold" : "text-steel"}`}>{frozenHere ? STATUS.frozen.label : STATUS[s].label}</span>
+            <span className={`whitespace-nowrap text-sm ${cur ? "font-bold" : "text-steel"}`}>{frozenHere || waitHere ? STATUS[status].label : STATUS[s].label}</span>
             {i < FLOW.length - 1 && <span className={`mx-2 h-0.5 flex-1 ${done ? "bg-slate" : "bg-line"}`} />}
           </li>
         );

@@ -15,8 +15,9 @@ import { BUSINESS_DRIVE } from "@/config";
 import type { Order, OrderStatus, Profile } from "@/lib/types";
 
 const TABS: { key: string; label: string; hint: string; match: (s: OrderStatus) => boolean }[] = [
-  { key: "open", label: "פתוחות", hint: "חדשות, בייצור ומוקפאות", match: (s) => ["submitted", "production", "frozen"].includes(s) },
+  { key: "open", label: "פתוחות", hint: "חדשות, מחכות לאישור, בייצור ומוקפאות", match: (s) => ["submitted", "approval", "production", "frozen"].includes(s) },
   { key: "submitted", label: "חדשות", hint: "ממתינות לתחילת עבודה", match: (s) => s === "submitted" },
+  { key: "approval", label: "מחכות לאישור", hint: "התוכנית אצל הלקוח לאישור", match: (s) => s === "approval" },
   { key: "production", label: "בייצור", hint: "הלקוח כבר לא יכול לערוך", match: (s) => s === "production" },
   { key: "frozen", label: "מוקפאות", hint: "הלקוח עצר את העבודה", match: (s) => s === "frozen" },
   { key: "billing", label: "לחיוב", hint: "הושלמו ועוד לא חויבו", match: (s) => s === "done" || s === "billing" },
@@ -26,7 +27,7 @@ const TABS: { key: string; label: string; hint: string; match: (s: OrderStatus) 
 ];
 
 type SortKey = "order_no" | "project_name" | "client" | "created_at" | "sheets_count" | "status";
-const STATUS_ORDER: OrderStatus[] = ["frozen", "submitted", "production", "done", "billing", "billed", "cancelled"];
+const STATUS_ORDER: OrderStatus[] = ["frozen", "submitted", "approval", "production", "done", "billing", "billed", "cancelled"];
 function sortVal(o: Order, k: SortKey): string | number {
   if (k === "client") return o.client?.company_name || o.client?.full_name || "";
   if (k === "status") return STATUS_ORDER.indexOf(o.status);
@@ -57,7 +58,7 @@ function OrdersDashboard({ orders, tab, setTab }: { orders: Order[]; tab: string
       {TABS.map((x) => {
         const os = orders.filter((o) => x.match(o.status));
         const clients = new Set(os.map((o) => o.user_id)).size;
-        const oldest = ["open", "submitted", "production", "frozen", "billing"].includes(x.key) && os.length
+        const oldest = ["open", "submitted", "approval", "production", "frozen", "billing"].includes(x.key) && os.length
           ? Math.max(...os.map((o) => daysAgo(o.created_at))) : null;
         const on = tab === x.key;
         const alert = x.key === "frozen" && os.length > 0;
@@ -339,7 +340,7 @@ export function AdminClients() {
   };
   const stats = (id: string) => {
     const os = orders?.filter((o) => o.user_id === id) ?? [];
-    return { total: os.length, open: os.filter((o) => ["submitted", "production", "frozen"].includes(o.status)).length };
+    return { total: os.length, open: os.filter((o) => ["submitted", "approval", "production", "frozen"].includes(o.status)).length };
   };
   return (
     <AppShell admin title="לקוחות">

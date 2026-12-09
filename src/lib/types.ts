@@ -1,7 +1,7 @@
 /** operator: the machine operator of a client shop – sees its orders and work centers, read-only */
 export type Role = "admin" | "client" | "operator";
 
-export type OrderStatus = "submitted" | "production" | "frozen" | "done" | "billing" | "billed" | "cancelled";
+export type OrderStatus = "submitted" | "approval" | "production" | "frozen" | "done" | "billing" | "billed" | "cancelled";
 
 export interface HingeSpec { brand?: string; plate?: string; fixation?: string; dowel_size?: string }
 export interface DrawerSpec { system_type?: string; brand?: string; model?: string; model_custom?: string }

@@ -296,7 +296,7 @@ function demoApi(): Api {
       const u = me()!; const old = db.orders.find((o) => o.id === id)!;
       if (u.role !== "admin") {
         const s = old.status, n = patch.status;
-        const okMove = !n || n === s || (s === "submitted" && n === "cancelled") || (s === "production" && n === "frozen") || (s === "frozen" && n === "production");
+        const okMove = !n || n === s || (s === "submitted" && n === "cancelled") || (s === "production" && n === "frozen") || (s === "frozen" && n === "production") || (s === "approval" && n === "production");
         const contentKeys = Object.keys(patch).filter((k) => k !== "status");
         if (!okMove || (s !== "submitted" && contentKeys.length)) throw new Error("ההזמנה כבר בייצור ואי אפשר לשנות אותה");
       }

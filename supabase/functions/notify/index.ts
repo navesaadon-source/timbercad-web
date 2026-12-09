@@ -13,12 +13,14 @@ const TITLES: Record<string, string> = {
   retainer_exhausted: "⌛ נגמרו שעות הריטיינר",
   retainer_low: "⏳ נוצלו 80% משעות הריטיינר",
   signup_request: "🙋 בקשת הרשמה חדשה",
+  order_approved: "✅ לקוח אישר תוכנית",
 };
 
 Deno.serve(async (req) => {
   if (req.headers.get("x-notify-secret") !== env("NOTIFY_SECRET")) return new Response("forbidden", { status: 403 });
   const { type, order = {}, client = {}, note = "" } = await req.json();
   if (type === "signup_approved") return Response.json({ ok: true, results: { email: await approved(client) } });
+  if (type === "approval_request") return Response.json({ ok: true, results: { email: await approvalRequest(order, client) } });
   const title = TITLES[type] ?? type;
   const who = client.company_name || client.full_name || client.email || "לקוח";
   const link = !env("SITE_URL") ? "" : order.id ? `${env("SITE_URL")}/#/admin/order/${order.id}`
@@ -78,6 +80,23 @@ async function approved(client: Record<string, string>) {
     method: "POST",
     headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: env("RESEND_FROM") || "TimberCad <onboarding@resend.dev>", to: [client.email], subject: "החשבון שלכם ב-TimberCad אושר", html }),
+  });
+  return r.status;
+}
+
+/** asks the client to look at the plan TimberCad prepared and approve it */
+async function approvalRequest(order: Record<string, string>, client: Record<string, string>) {
+  if (!env("RESEND_API_KEY") || !client.email) return "skipped";
+  const link = env("SITE_URL") && order.id ? `${env("SITE_URL")}/#/portal/order/${order.id}` : "";
+  const name = `#${order.order_no ?? ""} ${order.project_name ?? ""}`.trim();
+  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px">
+    <h2 style="margin:0 0 10px">התוכנית להזמנה ${name} מחכה לאישור שלכם</h2>
+    <p>הכנו את התוכנית. אפשר לעבור עליה במרכז העבודה של ההזמנה, ואם הכל נכון ללחוץ "אישור התוכנית" כדי שנמשיך.</p>
+    ${link ? `<p><a href="${link}">לצפייה בתוכנית ולאישור</a></p>` : ""}</div>`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env("RESEND_FROM") || "TimberCad <onboarding@resend.dev>", to: [client.email], subject: `התוכנית ${name} מחכה לאישור`, html }),
   });
   return r.status;
 }

@@ -1,13 +1,13 @@
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Pause, Play, Pencil, ExternalLink, FileText, Trash2, LayoutGrid, AlertTriangle, Paperclip, Eye } from "lucide-react";
+import { Pause, Play, Pencil, ExternalLink, FileText, Trash2, LayoutGrid, AlertTriangle, Paperclip, Eye, Check } from "lucide-react";
 import { AppShell, StatusBadge, StatusLine, fmtDate, fmtDateTime } from "@/components/ui";
 import { SpecSummary } from "@/components/SpecForms";
 import { OrderEditor, type Draft } from "@/components/OrderEditor";
 import { api } from "@/lib/api";
 import { useApp, useAsync } from "@/lib/store";
 import { useViewAs, ViewAsBanner } from "@/lib/viewAs";
-import { ADMIN_STATUSES, STATUS, clientCanCancel, clientCanEdit, clientCanFreeze, clientCanResume } from "@/lib/status";
+import { ADMIN_STATUSES, STATUS, clientCanCancel, clientCanEdit, clientCanFreeze, clientCanResume, clientCanApprove } from "@/lib/status";
 import type { Order, OrderStatus } from "@/lib/types";
 
 export default function OrderPage({ admin = false }: { admin?: boolean }) {
@@ -17,7 +17,7 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
   const { data: o, error, reload } = useAsync(() => api.order(id), [id]);
   const { data: events, reload: reloadEv } = useAsync(() => api.events(id), [id]);
   const [editing, setEditing] = useState(false);
-  const [confirm, setConfirm] = useState<"" | "freeze" | "cancel" | "delete">("");
+  const [confirm, setConfirm] = useState<"" | "freeze" | "cancel" | "delete" | "approve">("");
   const [busy, setBusy] = useState(false);
   const location = useLocation();
   const [msg, setMsg] = useState<string>((location.state as { msg?: string } | null)?.msg ?? "");
@@ -61,6 +61,7 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
               <div className="mt-4 flex flex-wrap gap-2">
                 {clientCanEdit(o.status) && !editing && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden />עריכת ההזמנה</button>}
                 {clientCanFreeze(o.status) && <button className="btn-ghost border-warn/50 text-warn" onClick={() => setConfirm("freeze")}><Pause className="h-4 w-4" aria-hidden />הקפאת העבודה</button>}
+                {clientCanApprove(o.status) && <button className="btn-cut" onClick={() => setConfirm("approve")}><Check className="h-4 w-4" aria-hidden />אישור התוכנית</button>}
                 {clientCanResume(o.status) && <button className="btn-primary" disabled={busy} onClick={() => setStatus("production", "ביקשת להמשיך את העבודה. קיבלנו התראה.")}><Play className="h-4 w-4" aria-hidden />המשך העבודה</button>}
                 {clientCanCancel(o.status) && !editing && <button className="btn-danger" onClick={() => setConfirm("cancel")}>ביטול ההזמנה</button>}
               </div>
@@ -68,6 +69,11 @@ export default function OrderPage({ admin = false }: { admin?: boolean }) {
             {confirm === "freeze" && (
               <Confirm busy={busy} onNo={() => setConfirm("")} yes="הקפאה" onYes={() => setStatus("frozen", "העבודה הוקפאה. קיבלנו התראה ונחזור אליך.")}>
                 נעצור את העבודה על ההזמנה עד שתבקש להמשיך. נשלחת התראה מיידית.
+              </Confirm>
+            )}
+            {confirm === "approve" && (
+              <Confirm busy={busy} onNo={() => setConfirm("")} yes="מאשר את התוכנית" onYes={() => setStatus("production", "התוכנית אושרה. קיבלנו התראה וממשיכים לייצור.")}>
+                לאשר את התוכנית כמו שהיא במרכז העבודה? אחרי האישור ממשיכים לייצור. אם יש תיקונים, צור איתנו קשר לפני האישור.
               </Confirm>
             )}
             {confirm === "cancel" && (
@@ -147,6 +153,7 @@ function statusHelp(o: Order, admin: boolean) {
   if (admin) return o.status === "frozen" && o.frozen_at ? `הלקוח הקפיא את העבודה ב-${fmtDateTime(o.frozen_at)}.` : STATUS[o.status].client;
   switch (o.status) {
     case "submitted": return "קיבלנו את ההזמנה. עד שהיא עוברת לייצור אפשר לערוך אותה או לבטל.";
+    case "approval": return "הכנו את התוכנית. עבור עליה במרכז העבודה, ואם הכל נכון לחץ על \"אישור התוכנית\". אם צריך תיקון, צור איתנו קשר.";
     case "production": return "ההזמנה בייצור ואי אפשר לשנות אותה. אם משהו השתנה אצלך, הקפא את העבודה ונתאם.";
     case "frozen": return "העבודה מוקפאת. כשהכל מוכן, לחץ על \"המשך העבודה\".";
     case "done": case "billing": return "העבודה הושלמה. כל הקבצים מחכים לך במרכז העבודה.";
